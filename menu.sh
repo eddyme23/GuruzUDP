@@ -8,18 +8,18 @@ ranges=('20000-50000' '6000-19999' '50001-65535' '1195-3999')
 dependencies=(frimps-v6-udp-routing frimps-badvpn frimps-socksip-network)
 
 if [[ -t 1 && ${TERM:-dumb} != dumb ]]; then
-    cyan=$'\033[1;36m'; green=$'\033[1;32m'; red=$'\033[1;31m'; yellow=$'\033[1;33m'; reset=$'\033[0m'
+    cyan=$'\033[1;36m'; green=$'\033[1;32m'; red=$'\033[1;31m'; yellow=$'\033[1;33m'; white=$'\033[1;37m'; bold=$'\033[1m'; reset=$'\033[0m'
 else
-    cyan= green= red= yellow= reset=
+    cyan= green= red= yellow= white= bold= reset=
 fi
 
-line() { printf '%b══════════════════════════════════════════════════════════════════%b\n' "$cyan" "$reset"; }
-title() { line; printf '  %b%s%b\n' "$yellow" "$1" "$reset"; line; }
+line() { printf '%b══════════════════════════════════════════════════════════════════════════════%b\n' "$cyan" "$reset"; }
+title() { line; printf '                 %b%s%b\n' "$bold" "$1" "$reset"; line; }
 item() { printf '  [%b%02d%b] %s\n' "$yellow" "$1" "$reset" "$2"; }
 pause() { printf '\n'; read -r -p 'Press Enter to continue... ' _; }
 choice() {
     local value
-    read -r -p '  ► Option: ' value || return 1
+    read -r -p '  ► Select an option: ' value || return 1
     if [[ $value =~ ^[0-9]{1,2}$ ]]; then printf -v "$1" '%d' "$((10#$value))"
     else printf -v "$1" '%s' invalid; fi
 }
@@ -34,11 +34,12 @@ protocol_status() {
     local service
     for service in "${required[@]}"; do
         if ! systemctl is-active --quiet "$service"; then
-            printf '%bOFFLINE%b' "$red" "$reset"; return
+            printf 'OFFLINE'; return
         fi
     done
-    printf '%bONLINE%b' "$green" "$reset"
+    printf 'ONLINE'
 }
+status_color() { if [[ $1 == ONLINE ]]; then printf '%s' "$green"; else printf '%s' "$red"; fi; }
 server_ip() {
     local address
     address="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++)if($i=="src"){print $(i+1);exit}}')"
@@ -52,28 +53,42 @@ cpu_usage() {
     awk -v a="$first_total" -v b="$second_total" -v i="$first_idle" -v j="$second_idle" 'BEGIN {if(b>a)printf "%.1f%%",100*(1-(j-i)/(b-a));else print "Unavailable"}'
 }
 show_ports() {
-    local index
-    printf '  %-16s %-20s %s\n' 'Protocol' 'Public UDP ports' 'Status'
-    for index in "${!services[@]}"; do
-        printf '  %-16s %-20s %s\n' "${labels[index]}" "${ranges[index]}" "$(protocol_status "${services[index]}")"
+    local left right left_status right_status
+    printf '%b------------------------------- PROTOCOL PORTS -------------------------------%b\n' "$red" "$reset"
+    for left in 0 2; do
+        right=$((left+1))
+        left_status="$(protocol_status "${services[left]}")"
+        right_status="$(protocol_status "${services[right]}")"
+        printf '  %b• %-12s%b %b%-11s%b %b%-7s%b   %b• %-12s%b %b%-11s%b %b%-7s%b\n' \
+            "$white" "${labels[left]}:" "$reset" "$green" "${ranges[left]}" "$reset" "$(status_color "$left_status")" "$left_status" "$reset" \
+            "$white" "${labels[right]}:" "$reset" "$green" "${ranges[right]}" "$reset" "$(status_color "$right_status")" "$right_status" "$reset"
     done
+    printf '  All protocol ports use UDP.\n'
 }
 show_system() {
-    local os ram disk
-    os="$(source /etc/os-release; printf '%s' "$PRETTY_NAME")"
-    ram="$(free -m | awk '/^Mem:/{printf "%s / %s MiB (%.1f%%)",$3,$2,100*$3/$2}')"
+    local os overall=ONLINE service
+    os="$(source /etc/os-release; printf '%s %s' "${ID^^}" "$VERSION_ID")"
+    for service in "${services[@]}"; do
+        if [[ $(protocol_status "$service") != ONLINE ]]; then overall=OFFLINE; break; fi
+    done
+    printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %s\n' "$white" 'OS:' "$reset" "$os" "$white" 'Arch:' "$reset" "$(uname -m)" "$white" 'Cores:' "$reset" "$(nproc)"
+    printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %b%s%b\n' "$white" 'IP:' "$reset" "$(server_ip)" "$white" 'Time:' "$reset" "$(date -u '+%H:%M GMT')" "$white" 'Status:' "$reset" "$(status_color "$overall")" "$overall" "$reset"
+    printf '  %bDomain:%b %s\n' "$white" "$reset" "$(primary_domain 2>/dev/null || echo Unconfigured)"
+    printf '  %bUptime:%b %s\n' "$white" "$reset" "$(uptime -p)"
+}
+show_resources() {
+    local ram buffer disk
+    ram="$(free -m | awk '/^Mem:/{printf "%.1f%%",100*$3/$2}')"
+    buffer="$(free -m | awk '/^Mem:/{printf "%sM",$6}')"
     disk="$(df -h / | awk 'NR==2{printf "%s / %s (%s)",$3,$2,$5}')"
-    printf '  OS:       %s\n' "$os"
-    printf '  IP:       %-18s Domain: %s\n' "$(server_ip)" "$(primary_domain 2>/dev/null || echo Unconfigured)"
-    printf '  Arch:     %-18s Cores:  %s\n' "$(uname -m)" "$(nproc)"
-    printf '  Time:     %s UTC\n' "$(date -u '+%Y-%m-%d %H:%M')"
-    printf '  Uptime:   %s\n' "$(uptime -p)"
-    printf '  RAM:      %s\n' "$ram"
-    printf '  CPU:      %-18s Disk: %s\n' "$(cpu_usage)" "$disk"
+    printf '%b------------------------------ SYSTEM RESOURCES ------------------------------%b\n' "$red" "$reset"
+    printf '  %bRAM Used:%b  %-15s  %bCPU Used:%b  %-13s  %bBuffer:%b  %s\n' "$white" "$reset" "$ram" "$white" "$reset" "$(cpu_usage)" "$white" "$reset" "$buffer"
+    printf '  %bDisk Used:%b %s\n' "$white" "$reset" "$disk"
 }
 dashboard() {
-    screen; title '>>>  GURUZ ★ UDP MANAGER  <<<'
-    show_system; line; show_ports; line
+    screen; line
+    printf '              %b>>>>  🐉  GURUZ  ★  UDP SCRIPT  🐉  <<<<%b\n' "$yellow" "$reset"
+    line; show_system; show_ports; show_resources; line; echo
 }
 
 select_account() {
@@ -214,8 +229,7 @@ while true; do
     item 7 'Certificate Details'
     item 8 'Update Script'
     item 9 'System Information'
-    item 0 Exit
-    line
+    printf '  [%b00%b] %bExit%b\n\n' "$red" "$reset" "$bold" "$reset"
     choice option || break
     case "$option" in
         1) accounts_menu hysteria1 'HYSTERIA 1' ;;
@@ -226,7 +240,7 @@ while true; do
         6) logs_menu ;;
         7) screen; title 'CERTIFICATE DETAILS'; certificate_details; pause || break ;;
         8) update_script; pause || break ;;
-        9) screen; title 'SYSTEM INFORMATION'; show_system; pause || break ;;
+        9) screen; title 'SYSTEM INFORMATION'; show_system; show_resources; line; pause || break ;;
         0) break ;;
         *) echo 'Invalid option.'; pause || break ;;
     esac
