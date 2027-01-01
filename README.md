@@ -1,9 +1,7 @@
 # GuruzUDP
-
-## Install on a fresh Linux VPS (amd64)
-
 Ubuntu 24.04 LTS is recommended for a new standalone VPS.
 
+## How To Install
 Run as root with an IPv4 address and a hostname pointing to the VPS:
 
 ```bash
