@@ -53,15 +53,12 @@ cpu_usage() {
     awk -v a="$first_total" -v b="$second_total" -v i="$first_idle" -v j="$second_idle" 'BEGIN {if(b>a)printf "%.1f%%",100*(1-(j-i)/(b-a));else print "Unavailable"}'
 }
 show_ports() {
-    local left right left_status right_status
+    local index status
     printf '%b------------------------------- PROTOCOL PORTS -------------------------------%b\n' "$red" "$reset"
-    for left in 0 2; do
-        right=$((left+1))
-        left_status="$(protocol_status "${services[left]}")"
-        right_status="$(protocol_status "${services[right]}")"
-        printf '  %b• %-12s%b %b%-11s%b %b%-7s%b   %b• %-12s%b %b%-11s%b %b%-7s%b\n' \
-            "$white" "${labels[left]}:" "$reset" "$green" "${ranges[left]}" "$reset" "$(status_color "$left_status")" "$left_status" "$reset" \
-            "$white" "${labels[right]}:" "$reset" "$green" "${ranges[right]}" "$reset" "$(status_color "$right_status")" "$right_status" "$reset"
+    for index in "${!services[@]}"; do
+        status="$(protocol_status "${services[index]}")"
+        printf '  %b• %-12s%b %b%-12s%b %b%s%b\n' \
+            "$white" "${labels[index]}:" "$reset" "$green" "${ranges[index]}" "$reset" "$(status_color "$status")" "$status" "$reset"
     done
     printf '  All protocol ports use UDP.\n'
 }
@@ -73,8 +70,7 @@ show_system() {
     done
     printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %s\n' "$white" 'OS:' "$reset" "$os" "$white" 'Arch:' "$reset" "$(uname -m)" "$white" 'Cores:' "$reset" "$(nproc)"
     printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %b%s%b\n' "$white" 'IP:' "$reset" "$(server_ip)" "$white" 'Time:' "$reset" "$(date -u '+%H:%M GMT')" "$white" 'Status:' "$reset" "$(status_color "$overall")" "$overall" "$reset"
-    printf '  %bDomain:%b %s\n' "$white" "$reset" "$(primary_domain 2>/dev/null || echo Unconfigured)"
-    printf '  %bUptime:%b %s\n' "$white" "$reset" "$(uptime -p)"
+    printf '  %b%-7s%b %-30s  %bUptime:%b %s\n' "$white" 'Domain:' "$reset" "$(primary_domain 2>/dev/null || echo Unconfigured)" "$white" "$reset" "$(uptime -p)"
 }
 show_resources() {
     local ram buffer disk
