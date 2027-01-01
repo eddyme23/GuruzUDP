@@ -33,3 +33,5 @@ After installation, type `menu` to open the interactive dashboard. The `guruzudp
 | ZiVPN | 6000-19999 | 5667 |
 | Hysteria 1 | 20000-50000 | 36712 |
 | UDP Custom | 50001-65535 | 36717 |
+
+Menu: `menu` or `guruzudp` 
