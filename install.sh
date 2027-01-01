@@ -4,16 +4,19 @@ umask 077
 [[ $EUID == 0 ]] || { echo 'Run as root.' >&2; exit 1; }
 [[ $(uname -m) == x86_64 ]] || { echo 'Linux x86_64 required.' >&2; exit 1; }
 source /etc/os-release
-[[ $ID == debian && ( $VERSION_ID == 12 || $VERSION_ID == 13 ) ]] || { echo 'Debian 12 or 13 required.' >&2; exit 1; }
-[[ $(ps -p 1 -o comm=) == systemd ]] || { echo 'systemd required.' >&2; exit 1; }
+case "$ID:$VERSION_ID" in
+  debian:12|debian:13|ubuntu:20.04|ubuntu:22.04|ubuntu:24.04|ubuntu:26.04) ;;
+  *) echo 'Use Debian 12/13 or Ubuntu 20.04/22.04/24.04/26.04 LTS.' >&2; exit 1 ;;
+esac
+[[ $(cat /proc/1/comm) == systemd ]] || { echo 'systemd required.' >&2; exit 1; }
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 state=/etc/frimps-v6
 target=/usr/local/lib/guruzudp
 domain="${1:-}"
 [[ $domain =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo 'Usage: bash install.sh HOSTNAME [CERT KEY]' >&2; exit 1; }
 [[ $# == 1 || $# == 3 ]] || exit 1
-apt-get -o APT::Update::Error-Mode=any update
-DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl jq openssl iproute2 nftables iptables openssh-server python3 procps util-linux build-essential cmake libcrypt1
+apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
+DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y ca-certificates curl jq openssl iproute2 nftables iptables openssh-server python3 procps util-linux build-essential cmake libcrypt1
 install -d -m 700 "$state" "$target" /usr/local/libexec /etc/certificates
 if [[ $# == 3 ]]; then
   cert="$(realpath "$2")"; key="$(realpath "$3")"
@@ -74,14 +77,14 @@ bash "$target/zivpn-install.sh"
 bash "$target/udp-custom-install.sh"
 bash "$target/socksip-install.sh"
 systemctl enable --now ssh frimps-badvpn frimps-socksip-network frimps-socksip frimps-udp-custom zivpn
-if [[ $(jq length "$state/hysteria1-users.json") == 0 ]]; then
+systemctl restart frimps-badvpn frimps-udp-custom frimps-socksip zivpn
+if [[ $(jq length "$state/hysteria1-users.json") == 0 && $(jq length "$state/zivpn-users.json") != 0 ]]; then
   password="$(jq -er '.[0].password' "$state/zivpn-users.json")"
   bash "$target/hysteria1-accounts.sh" create "$password" 365 "$password"
 else
   systemctl enable --now hysteria1-server
 fi
-for service in zivpn frimps-badvpn frimps-udp-custom frimps-socksip-network frimps-socksip; do
-  systemctl restart "$service"
+for service in frimps-socksip frimps-socksip-network frimps-badvpn frimps-udp-custom zivpn; do
   systemctl is-active --quiet "$service"
 done
 install -m 755 "$target/guruzudp.sh" /usr/local/bin/guruzudp
@@ -99,4 +102,6 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now guruzudp-expiry.timer
+systemctl is-active --quiet hysteria1-server
+systemctl is-active --quiet frimps-v6-udp-routing
 echo 'GuruzUDP installed. Run guruzudp for commands.'

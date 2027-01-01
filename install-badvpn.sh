@@ -15,7 +15,12 @@ curl -fsSL --retry 3 --connect-timeout 15 --max-time 180 \
   "https://codeload.github.com/ambrop72/badvpn/tar.gz/$commit" -o "$work_dir/source.tar.gz"
 printf '%s  %s\n' 51123892bb85ae89869c8b962c90881d9fcd37374f7899b27f32be360ee22133 "$work_dir/source.tar.gz" | sha256sum -c -
 tar -xzf "$work_dir/source.tar.gz" -C "$work_dir"
-cmake -S "$work_dir/badvpn-$commit" -B "$work_dir/build" \
+# CMake 4 removed compatibility with policy versions older than 3.5.
+cmake_policy=()
+if [[ $(cmake --version | head -n1) =~ ^cmake\ version\ ([4-9]|[1-9][0-9]+)\. ]]; then
+  cmake_policy+=(-DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+fi
+cmake "${cmake_policy[@]}" -S "$work_dir/badvpn-$commit" -B "$work_dir/build" \
   -DBUILD_NOTHING_BY_DEFAULT=1 -DBUILD_UDPGW=1 -DCMAKE_BUILD_TYPE=Release
 cmake --build "$work_dir/build" --target badvpn-udpgw --parallel 2
 binary="$work_dir/build/udpgw/badvpn-udpgw"

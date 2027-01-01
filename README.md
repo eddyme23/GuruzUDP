@@ -2,7 +2,9 @@
 
 Standalone Hysteria 1, ZiVPN, UDP Custom and SocksIP installer derived from ENG (d9099ab).
 
-## Install on a fresh Debian 12 or 13 VPS (amd64)
+## Install on a fresh Linux VPS (amd64)
+
+The installer accepts Debian 12/13 and Ubuntu 20.04, 22.04, 24.04 and 26.04 LTS. Ubuntu 24.04 LTS is the recommended Ubuntu starting point. Full runtime compatibility must be verified on each release.
 
 Run as root with an IPv4 address and a hostname pointing to the VPS:
 
