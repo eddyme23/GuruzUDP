@@ -60,7 +60,6 @@ show_ports() {
         printf '  %b• %-12s%b %b%-12s%b %b%s%b\n' \
             "$white" "${labels[index]}:" "$reset" "$green" "${ranges[index]}" "$reset" "$(status_color "$status")" "$status" "$reset"
     done
-    printf '  All protocol ports use UDP.\n'
 }
 show_system() {
     local os overall=ONLINE service
