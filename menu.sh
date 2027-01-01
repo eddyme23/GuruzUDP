@@ -68,18 +68,15 @@ show_system() {
     for service in "${services[@]}"; do
         if [[ $(protocol_status "$service") != ONLINE ]]; then overall=OFFLINE; break; fi
     done
-    printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %s\n' "$white" 'OS:' "$reset" "$os" "$white" 'Arch:' "$reset" "$(uname -m)" "$white" 'Cores:' "$reset" "$(nproc)"
+    printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %s\n' "$white" 'OS:' "$reset" "$os" "$white" 'Arch:' "$reset" "$(uname -m)" "$white" 'Domain:' "$reset" "$(primary_domain 2>/dev/null || echo Unconfigured)"
     printf '  %b%-7s%b %-18s  %b%-6s%b %-12s  %b%-7s%b %b%s%b\n' "$white" 'IP:' "$reset" "$(server_ip)" "$white" 'Time:' "$reset" "$(date -u '+%H:%M GMT')" "$white" 'Status:' "$reset" "$(status_color "$overall")" "$overall" "$reset"
-    printf '  %b%-7s%b %-30s  %bUptime:%b %s\n' "$white" 'Domain:' "$reset" "$(primary_domain 2>/dev/null || echo Unconfigured)" "$white" "$reset" "$(uptime -p)"
 }
 show_resources() {
-    local ram buffer disk
+    local ram buffer
     ram="$(free -m | awk '/^Mem:/{printf "%.1f%%",100*$3/$2}')"
     buffer="$(free -m | awk '/^Mem:/{printf "%sM",$6}')"
-    disk="$(df -h / | awk 'NR==2{printf "%s / %s (%s)",$3,$2,$5}')"
     printf '%b------------------------------ SYSTEM RESOURCES ------------------------------%b\n' "$red" "$reset"
-    printf '  %bRAM Used:%b  %-15s  %bCPU Used:%b  %-13s  %bBuffer:%b  %s\n' "$white" "$reset" "$ram" "$white" "$reset" "$(cpu_usage)" "$white" "$reset" "$buffer"
-    printf '  %bDisk Used:%b %s\n' "$white" "$reset" "$disk"
+    printf '  %bRAM Used:%b  %-14s  %bCPU Used:%b  %-12s  %bBuffer:%b  %-10s  %bCores:%b %s\n' "$white" "$reset" "$ram" "$white" "$reset" "$(cpu_usage)" "$white" "$reset" "$buffer" "$white" "$reset" "$(nproc)"
 }
 dashboard() {
     screen; line
