@@ -87,6 +87,7 @@ for service in frimps-socksip frimps-socksip-network frimps-badvpn frimps-udp-cu
   systemctl is-active --quiet "$service"
 done
 install -m 755 "$target/guruzudp.sh" /usr/local/bin/guruzudp
+ln -sfnT /usr/local/bin/guruzudp /usr/local/bin/menu
 cat > /etc/systemd/system/guruzudp-expiry.service <<'UNIT'
 [Service]
 Type=oneshot
@@ -107,4 +108,4 @@ if [[ $cert == /etc/letsencrypt/live/*/fullchain.pem ]]; then
 fi
 systemctl is-active --quiet hysteria1-server
 systemctl is-active --quiet frimps-v6-udp-routing
-echo 'GuruzUDP installed. Run guruzudp for commands.'
+echo 'GuruzUDP installed. Type menu to open the interactive dashboard.'

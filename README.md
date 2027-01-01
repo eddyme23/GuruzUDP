@@ -23,6 +23,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/eddyme23/GuruzUDP/main/insta
 
 On first installation, enter your VPS domain and select either a self-signed certificate (01) or a publicly trusted Let's Encrypt certificate using Cloudflare DNS-01 (02). Cloudflare requires your  email and a DNS API token authorized to edit the domain's DNS zone. Certificate renewal uses the Certbot timer and a deploy hook that restarts Hysteria 1 and ZiVPN when their certificate changes. The existing certificate is reused on script updates.
 
+After installation, type `menu` to open the interactive dashboard. The `guruzudp` command also remains available.
+
 ## Ports
 
 | Protocol | UDP ports | Backend |
