@@ -1,4 +1,4 @@
-# GuruzUDP (Hysteria 1, ZiVPN, UDP Custom and SocksIP)
+# GuruzUDP
 
 ## Install on a fresh Linux VPS (amd64)
 
