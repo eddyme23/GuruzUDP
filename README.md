@@ -1,14 +1,17 @@
 # GuruzUDP
 Ubuntu 24.04 LTS is recommended for a new standalone VPS.
 
-| OS | Fresh installation | All four backends and UDP routing | Hysteria 1 authenticated HTTP | Restart |
-| --- | --- | --- | --- | --- |
-| Debian 12 | Pass | Pass | Pass | Pass |
-| Debian 13 | Pass | Pass | Pass | Pass |
-| Ubuntu 20.04 | Pass | Pass | Pass | Pass |
-| Ubuntu 22.04 | Pass | Pass | Pass | Pass |
-| Ubuntu 24.04 | Pass | Pass | Pass | Pass |
-| Ubuntu 26.04 | Pass | Pass | Pass | Pass |
+## Supported OS
+
+| **Debian 13** | **Recommended** |
+|---|---|
+| Debian 12 | Supported |
+| Ubuntu 26.04 LTS | Supported |
+| Ubuntu 25.10 | Supported |
+| Ubuntu 25.04 | Supported |
+| Ubuntu 24.04 LTS | Recommended |
+| Ubuntu 22.04 LTS | Supported |
+| Ubuntu 20.04 LTS | Supported |
 
 ## How To Install
 Run as root with an IPv4 address and a hostname pointing to the VPS:
