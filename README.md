@@ -1,25 +1,14 @@
-# GuruzUDP
-
-Standalone Hysteria 1, ZiVPN, UDP Custom and SocksIP installer derived from ENG (d9099ab).
+# GuruzUDP (Hysteria 1, ZiVPN, UDP Custom and SocksIP)
 
 ## Install on a fresh Linux VPS (amd64)
 
-The installer accepts Debian 12/13 and Ubuntu 20.04, 22.04, 24.04 and 26.04 LTS. Ubuntu 24.04 LTS is recommended for a new standalone VPS. Ubuntu 26.04 LTS also passed the Docker installation and server checks below.
+Ubuntu 24.04 LTS is recommended for a new standalone VPS.
 
 Run as root with an IPv4 address and a hostname pointing to the VPS:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/eddyme23/GuruzUDP/main/install-guruzudp.sh)
 ```
-
-The command prompts for your domain during installation. For unattended installation, append your hostname to the command.
-
-The installer generates a self-signed TLS certificate for Hysteria 1 and ZiVPN. Configure clients to trust that certificate, or use an existing trusted certificate and matching key:
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/eddyme23/GuruzUDP/main/install-guruzudp.sh) vpn.example.com /path/fullchain.pem /path/privkey.pem
-```
-
 The initial shared Hysteria 1 and ZiVPN password is generated automatically and displayed during first installation. Set GURUZ_PASSWORD and GURUZ_OBFS before the first installation to supply your own credentials. Keep any output containing credentials private.
 
 ## Ports
