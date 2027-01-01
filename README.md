@@ -4,7 +4,7 @@ Standalone Hysteria 1, ZiVPN, UDP Custom and SocksIP installer derived from ENG 
 
 ## Install on a fresh Linux VPS (amd64)
 
-The installer accepts Debian 12/13 and Ubuntu 20.04, 22.04, 24.04 and 26.04 LTS. Ubuntu 24.04 LTS is the recommended Ubuntu starting point. Full runtime compatibility must be verified on each release.
+The installer accepts Debian 12/13 and Ubuntu 20.04, 22.04, 24.04 and 26.04 LTS. Ubuntu 24.04 LTS is recommended for a new standalone VPS. Ubuntu 26.04 LTS also passed the Docker installation and server checks below.
 
 Run as root with an IPv4 address and a hostname pointing to the VPS:
 
@@ -58,3 +58,21 @@ The protocol backends use ENG's sing-box release, ZiVPN release, UDP Custom bina
 ## Verify an installation
 
 Run `bash tests/smoke.sh` from the checkout as root after installation or reboot. The smoke test checks enabled and active services, all four nftables UDP rules (including the full SocksIP 1195–3999 range), backend listeners, BadVPN, the SocksIP namespace and sing-box configuration. It is a server-side test; client-app authentication and tunneled traffic are separate checks.
+
+
+## Docker installation verification
+
+Fresh amd64 systemd containers were installed using the repository installer on all six supported releases. Each container was restarted and checked again.
+
+| OS | Fresh installation | All four backends and UDP routing | Hysteria 1 authenticated HTTP | Restart |
+| --- | --- | --- | --- | --- |
+| Debian 12 | Pass | Pass | Pass | Pass |
+| Debian 13 | Pass | Pass | Pass | Pass |
+| Ubuntu 20.04 | Pass | Pass | Pass | Pass |
+| Ubuntu 22.04 | Pass | Pass | Pass | Pass |
+| Ubuntu 24.04 | Pass | Pass | Pass | Pass |
+| Ubuntu 26.04 | Pass | Pass | Pass | Pass |
+
+Packets sent from a separate Docker client reached the intended backend at every public range boundary; SocksIP ports 1195, 1707 and 3999 reached its isolated namespace. Hysteria 1 carried authenticated HTTP on public UDP 20000, 35000 and 50000 before and after restart. SSH password login for the shared Linux accounts and outbound HTTPS from the SocksIP namespace also passed. ZiVPN and Hysteria 1 account creation, renewal and deletion were exercised.
+
+ZiVPN, UDP Custom and SocksIP were verified at the service, account configuration, listener and UDP forwarding levels. Authenticated traffic through their mobile client implementations remains to be tested. Docker shares the host kernel; VPS kernel and provider firewall behavior require a live VPS test.
