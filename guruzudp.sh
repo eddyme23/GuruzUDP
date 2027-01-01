@@ -4,6 +4,9 @@ set -euo pipefail
 dir=/usr/local/lib/guruzudp
 state=/etc/frimps-v6
 case "${1:-}" in
+  ""|menu)
+    exec bash "$dir/menu.sh"
+    ;;
   hysteria1|zivpn|ssh)
     protocol="$1"; shift
     if [[ $protocol == ssh ]]; then
@@ -27,6 +30,8 @@ case "${1:-}" in
   *)
     cat <<'HELP'
 GuruzUDP
+  guruzudp          Open interactive menu
+  guruzudp --help   Show command usage
   guruzudp hysteria1 create NAME DAYS [PASSWORD]
   guruzudp zivpn create PASSWORD DAYS
   guruzudp ssh create NAME DAYS

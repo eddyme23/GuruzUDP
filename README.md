@@ -22,6 +22,10 @@ Open those UDP ranges in your provider firewall. SocksIP and UDP Custom use Linu
 
 ## Account management
 
+Run `guruzudp` to open the interactive dashboard. It displays the VPS IP address, domain, OS, CPU, RAM, disk, uptime, and live service status for all four UDP protocols. The menu includes numbered account management, port information, service restarts and logs, certificate details, script updates and system information.
+
+The existing command-line account actions remain available:
+
 ```bash
 guruzudp
 guruzudp hysteria1 create alice 30
