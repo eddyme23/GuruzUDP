@@ -16,7 +16,7 @@ domain="${1:-}"
 [[ $domain =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo 'Usage: bash install.sh HOSTNAME [CERT KEY]' >&2; exit 1; }
 [[ $# == 1 || $# == 3 ]] || exit 1
 apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
-DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y ca-certificates curl jq openssl iproute2 nftables iptables openssh-server python3 procps util-linux build-essential cmake libcrypt1
+DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y ca-certificates curl jq openssl iproute2 nftables iptables conntrack openssh-server python3 procps util-linux build-essential cmake libcrypt1
 install -d -m 700 "$state" "$target" /usr/local/libexec /etc/certificates
 if [[ $# == 3 ]]; then
   cert="$(realpath "$2")"; key="$(realpath "$3")"

@@ -218,6 +218,92 @@ update_script() {
     return 1
 }
 
+monitor_connections() {
+    local addresses flows
+    title 'ACTIVE CONNECTIONS'
+    printf '  UDP flows observed by the kernel (including unauthenticated traffic)\n\n'
+    if command -v conntrack >/dev/null; then
+        addresses="$(ip -o -4 addr show scope global | awk '{split($4,a,"/");print a[1]}')"
+        printf '  %-15s %-23s %-12s %s\n' 'Protocol' 'Client endpoint' 'Public port' 'Reply seen'
+        if ! flows="$(conntrack -L -p udp 2>/dev/null)"; then
+            echo '  Kernel connection tracking is unavailable.'
+            flows=''
+        fi
+        awk -v local_ips="$addresses" '
+            BEGIN {n=split(local_ips,ips); for(i=1;i<=n;i++)local[ips[i]]=1}
+            {src=dst=sport=dport=""; for(i=1;i<=NF;i++){
+                if(src=="" && $i~/^src=/)src=substr($i,5);
+                if(dst=="" && $i~/^dst=/)dst=substr($i,5);
+                if(sport=="" && $i~/^sport=/)sport=substr($i,7);
+                if(dport=="" && $i~/^dport=/)dport=substr($i,7)
+            }
+            if(!local[dst])next;
+            p=dport+0; label="";
+            if(p>=1195 && p<=3999)label="SocksIP";
+            else if(p>=6000 && p<=19999)label="ZiVPN";
+            else if(p>=20000 && p<=50000)label="Hysteria 1";
+            else if(p>=50001 && p<=65535)label="UDP Custom";
+            if(label!=""){printf "  %-15s %-23s %-12s %s\n",label,src ":" sport,dport,($0~/\[UNREPLIED\]/?"No":"Yes");count++}}
+            END {if(!count)print "  No matching UDP flows observed."}' <<<"$flows"
+    else
+        echo '  Install conntrack to display UDP flows (apt install conntrack).'
+    fi
+    printf '\n  Active TCP/UDP sockets (host)\n'
+    ss -Hntup 2>/dev/null | awk '$5 !~ /127\.0\.0\.1|\[::1\]/'
+    printf '\n  Active TCP/UDP sockets (SocksIP namespace)\n'
+    ip netns exec frimps-socksip ss -Hntup 2>/dev/null || echo '  SocksIP namespace unavailable.'
+}
+
+settings_menu() {
+    local option domain cert key obfs confirm
+    while true; do
+        screen; title 'DOMAIN / OBFUSCATION SETTINGS'
+        printf '  Domain: %s\n' "$(primary_domain)"
+        if [[ -r $state/service-options.env ]]; then
+            source "$state/service-options.env"
+            printf '  Hysteria 1 Obfs: %s\n  ZiVPN Obfs:      %s\n' "$V6_HYSTERIA1_OBFS" "$V6_ZIVPN_OBFS"
+        fi
+        item 1 'Change primary domain'
+        item 2 'Change shared Hysteria 1 / ZiVPN obfuscation'
+        item 3 'Change Hysteria 1 obfuscation only'
+        item 4 'Change ZiVPN obfuscation only'
+        item 0 Back
+        choice option || return
+        case "$option" in
+            1)
+                read -r -p 'New domain: ' domain || return
+                read -r -p 'Matching certificate path (blank = reuse/reissue self-signed): ' cert || return
+                if [[ -n $cert ]]; then read -r -p 'Matching private key path: ' key || return; fi
+                read -r -p 'Apply domain change and restart TLS services? [y/N]: ' confirm || return
+                if [[ $confirm =~ ^[Yy]$ ]]; then
+                    if [[ -n $cert ]]; then bash /usr/local/lib/guruzudp/settings.sh domain "$domain" "$cert" "$key"
+                    else bash /usr/local/lib/guruzudp/settings.sh domain "$domain"; fi
+                else echo 'Cancelled.'; fi
+                pause || return ;;
+            2|3|4)
+                read -r -p 'New obfuscation: ' obfs || return
+                read -r -p 'Apply obfuscation and restart TLS services? [y/N]: ' confirm || return
+                if [[ $confirm =~ ^[Yy]$ ]]; then
+                    case "$option" in
+                        2) bash /usr/local/lib/guruzudp/settings.sh obfs "$obfs" ;;
+                        3) bash /usr/local/lib/guruzudp/settings.sh hysteria-obfs "$obfs" ;;
+                        4) bash /usr/local/lib/guruzudp/settings.sh zivpn-obfs "$obfs" ;;
+                    esac
+                else echo 'Cancelled.'; fi
+                pause || return ;;
+            0) return ;;
+            *) echo 'Invalid option.'; pause || return ;;
+        esac
+    done
+}
+
+reboot_server() {
+    local confirm
+    read -r -p 'Reboot server now? All connections will disconnect. [y/N]: ' confirm || return
+    if [[ $confirm =~ ^[Yy]$ ]]; then systemctl reboot
+    else echo 'Cancelled.'; fi
+}
+
 while true; do
     dashboard
     item 1 'Hysteria 1 Account Management'
@@ -229,6 +315,9 @@ while true; do
     item 7 'Certificate Details'
     item 8 'Update Script'
     item 9 'System Information'
+    item 10 'Monitor Active Connections'
+    item 11 'Advanced Settings (domain / obfuscation)'
+    item 12 'Reboot Server'
     printf '  [%b00%b] %bExit%b\n\n' "$red" "$reset" "$bold" "$reset"
     choice option || break
     case "$option" in
@@ -241,6 +330,9 @@ while true; do
         7) screen; title 'CERTIFICATE DETAILS'; certificate_details; pause || break ;;
         8) update_script; pause || break ;;
         9) screen; title 'SYSTEM INFORMATION'; show_system; show_resources; line; pause || break ;;
+        10) screen; monitor_connections; pause || break ;;
+        11) settings_menu ;;
+        12) reboot_server; pause || break ;;
         0) break ;;
         *) echo 'Invalid option.'; pause || break ;;
     esac

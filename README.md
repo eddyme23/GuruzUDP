@@ -22,7 +22,11 @@ Open those UDP ranges in your provider firewall. SocksIP and UDP Custom use Linu
 
 ## Account management
 
-Run `guruzudp` to open the interactive dashboard. It displays the VPS IP address, domain, OS, CPU, RAM, disk, uptime, and live service status for all four UDP protocols. The menu includes numbered account management, port information, service restarts and logs, certificate details, script updates and system information.
+Run `guruzudp` to open the interactive dashboard. It displays the VPS IP address, domain, OS, CPU, RAM, disk, uptime, and live service status for all four UDP protocols. The menu includes numbered account management, port information, service restarts and logs, certificate details, script updates, system information, live connection monitoring, advanced domain/obfuscation settings and server reboot.
+
+Option 10 displays kernel-tracked UDP flows by client endpoint and public protocol port, along with host and SocksIP namespace sockets. These flows can include unauthenticated traffic.
+
+Option 11 changes the primary domain or shared/separate Hysteria 1 and ZiVPN obfuscation. A self-signed certificate can be reissued for a new hostname, or you can supply a matching trusted certificate and key. The two TLS services restart after a change; update your client settings accordingly. Option 12 requests confirmation before rebooting.
 
 The existing command-line account actions remain available:
 
