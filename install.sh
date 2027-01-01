@@ -24,14 +24,13 @@ elif [[ -r "$state/runtime.env" ]]; then
   source "$state/runtime.env"
   cert="$V6_STORED_CERT_FILE"; key="$V6_STORED_KEY_FILE"
 else
-  cert=/etc/certificates/main.crt; key=/etc/certificates/main.key
-  if [[ ! -e $cert && ! -e $key ]]; then
-    openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=$domain" -addext "subjectAltName=DNS:$domain" -keyout "$key" -out "$cert"
-  fi
+  source "$script_dir/certificate-setup.sh"
+  select_certificate "$domain"
 fi
 openssl x509 -in "$cert" -noout
 openssl pkey -in "$key" -noout
 [[ "$(openssl x509 -in "$cert" -pubkey -noout)" == "$(openssl pkey -in "$key" -pubout)" ]] || { echo 'Certificate/key mismatch.' >&2; exit 1; }
+openssl x509 -in "$cert" -noout -checkhost "$domain" | grep -Fqx "Hostname $domain does match certificate" || { echo 'Certificate does not match the domain.' >&2; exit 1; }
 printf 'V6_STORED_CERT_FILE=%q\nV6_STORED_KEY_FILE=%q\n' "$cert" "$key" > "$state/runtime.env"
 if [[ ! -s "$state/service-options.env" ]]; then
   obfs="${GURUZ_OBFS:-frimps-9d4a7f21}"
@@ -102,6 +101,10 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now guruzudp-expiry.timer
+if [[ $cert == /etc/letsencrypt/live/*/fullchain.pem ]]; then
+  install -Dm700 "$target/certificate-renew-hook.sh" /etc/letsencrypt/renewal-hooks/deploy/guruzudp-restart
+  if command -v certbot >/dev/null; then systemctl enable --now certbot.timer; fi
+fi
 systemctl is-active --quiet hysteria1-server
 systemctl is-active --quiet frimps-v6-udp-routing
 echo 'GuruzUDP installed. Run guruzudp for commands.'
