@@ -27,10 +27,10 @@ The initial shared Hysteria 1 and ZiVPN password is generated automatically and 
 
 | Protocol | Public UDP ports | Backend |
 | --- | --- | --- |
-| SocksIP | 1195â€“3999 | 169.254.240.2 (same port) |
-| ZiVPN | 6000â€“19999 | 5667 |
-| Hysteria 1 | 20000â€“50000 | 36712 |
-| UDP Custom | 50001â€“65535 | 36717 |
+| SocksIP | 1195-3999 | 169.254.240.2 (same port) |
+| ZiVPN | 6000-19999 | 5667 |
+| Hysteria 1 | 20000-50000 | 36712 |
+| UDP Custom | 50001-65535 | 36717 |
 
 Open those UDP ranges in your provider firewall. SocksIP and UDP Custom use Linux password accounts. SSH is installed as their account foundation and for administration.
 
@@ -54,7 +54,6 @@ This installer is for a dedicated VPS. It uses ENG's service and configuration p
 ## Implementation
 
 The protocol backends use ENG's sing-box release, ZiVPN release, UDP Custom binary, SocksIP binary and namespace networking. BadVPN is built from pinned upstream source and UDP Custom's firewall capability is restricted so nftables owns the public port routing.
-
 
 ## Verify an installation
 
